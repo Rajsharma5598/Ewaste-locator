@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section text-center">
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-4">Responsible E-Waste Disposal Made Easy</h1>
+        <p class="lead mb-4">Find recycling facilities, learn about environmental impact, and earn rewards for proper e-waste disposal.</p>
+        <div class="row g-3 justify-content-center">
+            <div class="col-md-4">
+                <a href="{% url 'facility_locator' %}" class="btn btn-light btn-lg w-100">
+                    <i class="fas fa-map-marker-alt"></i> Find Facilities
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="{% url 'device_recycling_info' %}" class="btn btn-outline-light btn-lg w-100">
+                    <i class="fas fa-mobile-alt"></i> Device Recycling
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card feature-card h-100 text-center">
+                    <div class="card-body">
+                        <i class="fas fa-map-marked-alt fa-3x text-primary mb-3"></i>
+                        <h5 class="card-title">Facility Locator</h5>
+                        <p class="card-text">Find the nearest e-waste collection and recycling facilities in your area with detailed information and directions.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card feature-card h-100 text-center">
+                    <div class="card-body">
+                        <i class="fas fa-graduation-cap fa-3x text-success mb-3"></i>
+                        <h5 class="card-title">Educational Resources</h5>
+                        <p class="card-text">Learn about harmful components in e-waste and their effects on environment and human health.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card feature-card h-100 text-center">
+                    <div class="card-body">
+                        <i class="fas fa-trophy fa-3x text-warning mb-3"></i>
+                        <h5 class="card-title">Earn Rewards</h5>
+                        <p class="card-text">Get credit points based on precious metals recovered from your properly disposed electronic devices.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Recent Facilities -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <h2 class="text-center mb-4">Recently Added Facilities</h2>
+        <div class="row g-4">
+            {% for facility in facilities %}
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ facility.name }}</h5>
+                        <p class="card-text">
+                            <i class="fas fa-map-marker-alt"></i> {{ facility.address }}, {{ facility.city }}<br>
+                            <i class="fas fa-phone"></i> {{ facility.phone|default:"Not provided" }}<br>
+                            <span class="badge bg-primary">{{ facility.get_facility_type_display }}</span>
+                        </p>
+                        <a href="{% url 'facility_detail' facility.id %}" class="btn btn-primary btn-sm">View Details</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

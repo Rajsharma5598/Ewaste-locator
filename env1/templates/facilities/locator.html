@@ -1,0 +1,617 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="facility-hero text-light py-5">
+  <div class="container">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <p class="text-uppercase small fw-semibold letter-spacing mb-2">Punjab • Jalandhar</p>
+        <h1 class="display-5 fw-bold mb-3">Find trusted e-waste facilities near you</h1>
+        <p class="lead mb-4">
+          Explore certified e-waste drop-offs, recyclers, and retail take-back partners across Jalandhar.
+          Enable location to discover the closest option, or browse detailed facility insights curated for Punjab.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <button class="btn btn-light text-primary fw-semibold" id="use-location-btn">
+            <i class="fas fa-location-crosshairs me-2"></i>Use my location
+          </button>
+          <a href="#facility-list" class="btn btn-outline-light">
+            <i class="fas fa-list-ul me-2"></i>Browse facilities
+          </a>
+        </div>
+        <div class="mt-3 small" id="location-status"></div>
+        <div class="mt-4 bg-white text-dark rounded-3 shadow-sm p-3 location-search">
+          <p class="fw-semibold mb-2 text-primary small text-uppercase">Search another neighborhood</p>
+          <div class="input-group">
+            <span class="input-group-text bg-transparent border-end-0"><i class="fas fa-map-pin text-primary"></i></span>
+            <input type="text" class="form-control border-start-0" id="location-search-input" placeholder="e.g. Model Town, 144001, DAV College">
+            <button class="btn btn-primary" type="button" id="location-search-btn">Search</button>
+          </div>
+          <div class="small mt-2 text-muted" id="location-search-status">Tip: enter a landmark or PIN within Jalandhar.</div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card shadow border-0">
+          <div class="card-body">
+            <h5 class="mb-3 text-primary">Facility snapshot</h5>
+            <div class="row g-3">
+              <div class="col-6">
+                <div class="stat-tile bg-primary-subtle text-primary">
+                  <p class="h2 mb-0">{{ facilities|length }}</p>
+                  <span class="small text-uppercase">Active sites</span>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="stat-tile bg-success-subtle text-success">
+                  <p class="h2 mb-0">{{ popular_materials|length }}</p>
+                  <span class="small text-uppercase">Key streams</span>
+                </div>
+              </div>
+              <div class="col-12">
+                <p class="fw-semibold mb-2 text-secondary">Facility mix</p>
+                <div class="d-flex flex-wrap gap-2">
+                  {% for summary in type_summary %}
+                    {% if summary.count > 0 %}
+                      <span class="badge rounded-pill bg-dark-subtle text-dark">
+                        {{ summary.label }} · {{ summary.count }}
+                      </span>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container py-5">
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body p-0">
+          <div id="facility-map" class="facility-map" role="img" aria-label="Map of e-waste facilities in Jalandhar"></div>
+        </div>
+      </div>
+      <div class="mt-3 small text-muted">
+        Powered by OpenStreetMap • Drag, zoom, or tap markers to preview each center.
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h5 class="mb-0">Refine your search</h5>
+            <span class="badge bg-primary opacity-75">Showing <span id="results-count">{{ facilities|length }}</span> facilities</span>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Keyword or material</label>
+            <div class="input-group">
+              <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+              <input type="text" id="facility-search" class="form-control" placeholder="e.g. batteries, GT Road, retail">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Facility type</label>
+            <select class="form-select" id="facility-type">
+              <option value="all">All facility types</option>
+              {% for summary in type_summary %}
+                <option value="{{ summary.key }}">{{ summary.label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Search radius <span class="text-muted">(km)</span></label>
+            <input type="range" id="radius-range" class="form-range" min="5" max="50" value="25" step="5">
+            <div class="d-flex justify-content-between small text-muted">
+              <span>5 km</span>
+              <span id="radius-value">Within 25 km</span>
+            </div>
+          </div>
+          {% if popular_materials %}
+            <div>
+              <p class="fw-semibold text-secondary mb-2">Popular items accepted</p>
+              <div class="d-flex flex-wrap gap-2">
+                {% for material in popular_materials %}
+                  <button class="btn btn-sm btn-outline-secondary material-chip" data-material="{{ material }}">
+                    <i class="fas fa-plus me-1"></i>{{ material }}
+                  </button>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <h5 class="mb-0">Nearest facilities</h5>
+            <span class="badge bg-success" id="nearby-count">0</span>
+          </div>
+          <p class="small text-muted mb-3" id="nearby-hint">
+            Enable location to automatically surface the closest Jalandhar centers with distance and facility type.
+          </p>
+          <div class="list-group small" id="nearby-results">
+            <div class="list-group-item text-muted">Location access pending…</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="facility-list" id="facility-list">
+        {% for facility in facilities %}
+          <article class="facility-card card border-0 shadow-sm mb-4" 
+                   data-id="{{ facility.id }}"
+                   data-type="{{ facility.facility_type }}"
+                   data-materials="{{ facility.accepted_materials|default:'' }}"
+                   data-name="{{ facility.name }}"
+                   data-address="{{ facility.address }} {{ facility.city }}"
+                   data-lat="{{ facility.latitude|default:'' }}"
+                   data-lng="{{ facility.longitude|default:'' }}">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <h5 class="mb-1">{{ facility.name }}</h5>
+                  <p class="text-muted small mb-0">
+                    <i class="fas fa-map-marker-alt me-1 text-primary"></i>{{ facility.address }}, {{ facility.city }}
+                  </p>
+                </div>
+                <span class="badge bg-primary">{{ facility.get_facility_type_display }}</span>
+              </div>
+              {% if facility.operating_hours %}
+                <p class="mb-2 small"><i class="fas fa-clock me-2 text-success"></i>{{ facility.operating_hours }}</p>
+              {% endif %}
+              {% if facility.materials_list %}
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                  {% for material in facility.materials_list %}
+                    <span class="badge bg-light text-dark border">{{ material }}</span>
+                  {% endfor %}
+                </div>
+              {% endif %}
+              <div class="d-flex flex-wrap gap-3 align-items-center small text-muted mb-3">
+                {% if facility.phone %}
+                  <span><i class="fas fa-phone me-1 text-primary"></i>{{ facility.phone }}</span>
+                {% endif %}
+                {% if facility.website %}
+                  <a href="{{ facility.website }}" target="_blank" rel="noopener" class="text-decoration-none">
+                    <i class="fas fa-globe me-1 text-success"></i>Website
+                  </a>
+                {% endif %}
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'facility_detail' facility.id %}" class="btn btn-outline-primary btn-sm">
+                  View details
+                </a>
+                {% if facility.phone %}
+                  <a href="tel:{{ facility.phone }}" class="btn btn-outline-secondary btn-sm">
+                    Call now
+                  </a>
+                {% endif %}
+                <a href="https://www.google.com/maps/dir/?api=1&destination={{ facility.latitude }},{{ facility.longitude }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">
+                  Get directions
+                </a>
+              </div>
+              <div class="mt-3 small text-muted facility-distance">Enable location to calculate distance</div>
+            </div>
+          </article>
+    {% empty %}
+          <div class="alert alert-info">
+            No facilities found in Jalandhar yet. Check back soon!
+          </div>
+    {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if facilities %}
+  {{ facility_markers|json_script:"facility-data" }}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {{ block.super }}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-o9N1j7kG2GZ8w4S0bK9LWaPXDnYnyuq6VF7YdCw3B+Y=" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-o9N1j7kG2GZ8w4S0bK9LWaPXDnYnyuq6VF7YdCw3B+Y=" crossorigin=""></script>
+  <style>
+    .facility-hero {
+      background: radial-gradient(circle at top left, #2b5876, #4e4376);
+    }
+    .letter-spacing {
+      letter-spacing: 0.3rem;
+    }
+    .stat-tile {
+      padding: 16px;
+      border-radius: 12px;
+    }
+    .facility-map {
+      min-height: 420px;
+      border-radius: 1rem;
+      overflow: hidden;
+    }
+    .facility-card.active {
+      border: 2px solid #0d6efd;
+      box-shadow: 0 0 0 4px rgba(13, 110, 253, 0.1);
+    }
+    .material-chip.active {
+      background-color: #0d6efd;
+      color: #fff;
+    }
+    .location-search .form-control {
+      border-radius: 0;
+    }
+    .location-search .input-group-text {
+      border-radius: 0;
+    }
+    .location-search .btn {
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
+    }
+  </style>
+  <script>
+    (function () {
+      console.log('Initializing facility locator...');
+      const facilityDataEl = document.getElementById('facility-data');
+      if (!facilityDataEl) {
+        console.warn('facility-data element not found');
+        return;
+      }
+
+      let facilityData = [];
+      try {
+        facilityData = JSON.parse(facilityDataEl.textContent);
+        console.log('Loaded facility data:', facilityData.length, 'facilities');
+      } catch (e) {
+        console.error('Error parsing facility data:', e);
+        return;
+      }
+      
+      const defaultLat = {{ default_lat|default:31.3260 }};
+      const defaultLng = {{ default_lng|default:75.5762 }};
+
+      const map = L.map('facility-map', {
+        scrollWheelZoom: false
+      }).setView([defaultLat, defaultLng], 12);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(map);
+
+      const markerLayer = L.layerGroup().addTo(map);
+      const cardNodes = new Map();
+      document.querySelectorAll('.facility-card').forEach(card => {
+        cardNodes.set(Number(card.dataset.id), card);
+      });
+
+      function addMarkers(filteredIds) {
+        markerLayer.clearLayers();
+        facilityData
+          .filter(item => filteredIds.has(item.id))
+          .forEach(item => {
+            if (!item.lat || !item.lng) return;
+            const marker = L.marker([item.lat, item.lng]).addTo(markerLayer);
+            marker.bindPopup(`<strong>${item.name}</strong><br>${item.address}, ${item.city}`);
+            marker.on('click', () => highlightCard(item.id));
+          });
+      }
+
+      function highlightCard(id) {
+        cardNodes.forEach(card => card.classList.remove('active'));
+        const target = cardNodes.get(Number(id));
+        if (target) {
+          target.classList.add('active');
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+
+      const searchInput = document.getElementById('facility-search');
+      const typeSelect = document.getElementById('facility-type');
+      const radiusRange = document.getElementById('radius-range');
+      const radiusValue = document.getElementById('radius-value');
+      const resultsCounter = document.getElementById('results-count');
+      const locationStatus = document.getElementById('location-status');
+      const useLocationBtn = document.getElementById('use-location-btn');
+      const materialChips = document.querySelectorAll('.material-chip');
+      const nearbyList = document.getElementById('nearby-results');
+      const nearbyHint = document.getElementById('nearby-hint');
+      const nearbyCount = document.getElementById('nearby-count');
+      const nearestApiUrl = "{% url 'find_nearest_facilities' %}";
+      const locationSearchInput = document.getElementById('location-search-input');
+      const locationSearchBtn = document.getElementById('location-search-btn');
+      const locationSearchStatus = document.getElementById('location-search-status');
+
+      const userMarkerLayer = L.layerGroup().addTo(map);
+      let userLocation = null;
+
+      function haversineDistance(lat1, lng1, lat2, lng2) {
+        const R = 6371; // km
+        const toRad = deg => deg * Math.PI / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a = Math.sin(dLat / 2) ** 2 +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+          Math.sin(dLng / 2) ** 2;
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+      }
+
+      function updateRadiusLabel() {
+        radiusValue.textContent = `Within ${radiusRange.value} km`;
+      }
+
+      function applyFilters() {
+        if (!searchInput || !typeSelect || !radiusRange || !resultsCounter) {
+          console.error('Required filter elements not found');
+          return;
+        }
+        
+        const keyword = searchInput.value.trim().toLowerCase();
+        const selectedType = typeSelect.value;
+        const radius = Number(radiusRange.value);
+
+        const activeChip = document.querySelector('.material-chip.active');
+        const chipKeyword = activeChip ? activeChip.dataset.material.toLowerCase() : '';
+
+        const visibleIds = new Set();
+        let visibleCount = 0;
+
+        cardNodes.forEach((card, id) => {
+          const typeMatch = selectedType === 'all' || card.dataset.type === selectedType;
+          const textBlob = `${card.dataset.name} ${card.dataset.address} ${card.dataset.materials}`.toLowerCase();
+          const keywordMatch = !keyword || textBlob.includes(keyword);
+          const chipMatch = !chipKeyword || textBlob.includes(chipKeyword);
+
+          let withinRadius = true;
+          const distanceEl = card.querySelector('.facility-distance');
+
+          if (userLocation && card.dataset.lat && card.dataset.lng) {
+            const distance = haversineDistance(
+              userLocation.lat,
+              userLocation.lng,
+              Number(card.dataset.lat),
+              Number(card.dataset.lng)
+            );
+            if (distanceEl) {
+              distanceEl.textContent = `${distance.toFixed(1)} km away`;
+            }
+            withinRadius = distance <= radius;
+          } else {
+            if (distanceEl) {
+              distanceEl.textContent = 'Enable location to calculate distance';
+            }
+            // If no user location, don't filter by radius
+            withinRadius = true;
+          }
+
+          const shouldShow = typeMatch && keywordMatch && chipMatch && withinRadius;
+          card.style.display = shouldShow ? '' : 'none';
+
+          if (shouldShow) {
+            visibleIds.add(id);
+            visibleCount += 1;
+          }
+        });
+
+        const markerIds = visibleIds.size ? visibleIds : new Set(cardNodes.keys());
+        addMarkers(markerIds);
+        if (resultsCounter) {
+          resultsCounter.textContent = visibleCount;
+        }
+      }
+
+      function renderNearby(list) {
+        if (!nearbyList || !nearbyCount) return;
+        nearbyList.innerHTML = '';
+        if (!list.length) {
+          nearbyList.innerHTML = '<div class="list-group-item text-muted">No facilities within the selected radius yet.</div>';
+          nearbyCount.textContent = '0';
+          return;
+        }
+        list.slice(0, 3).forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'list-group-item';
+          row.innerHTML = `
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <p class="fw-semibold mb-0">${item.name}</p>
+                <small class="text-muted">${item.type} · ${item.address || item.city}</small>
+              </div>
+              <span class="badge bg-dark text-light">${item.distance} km</span>
+            </div>
+          `;
+          nearbyList.appendChild(row);
+        });
+        nearbyCount.textContent = list.length;
+      }
+
+      function fetchNearby(lat, lng) {
+        if (!nearestApiUrl || !nearbyList) {
+          console.error('Missing nearestApiUrl or nearbyList element');
+          return;
+        }
+        const radius = Number(radiusRange.value) || 25;
+        if (nearbyHint) {
+          nearbyHint.textContent = 'Fetching nearby facilities…';
+        }
+        const url = `${nearestApiUrl}?lat=${lat}&lng=${lng}&radius=${radius}`;
+        console.log('Fetching nearby facilities from:', url);
+        fetch(url)
+          .then(response => {
+            if (!response.ok) {
+              throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+          })
+          .then(data => {
+            const facilities = data.facilities || [];
+            console.log('Received facilities:', facilities.length);
+            if (nearbyHint) {
+              if (!facilities.length) {
+                nearbyHint.textContent = 'No certified facilities within your current radius.';
+              } else {
+                nearbyHint.textContent = `Within ${radius} km of your location.`;
+              }
+            }
+            renderNearby(facilities);
+          })
+          .catch(error => {
+            console.error('Error fetching nearby facilities:', error);
+            if (nearbyHint) {
+              nearbyHint.textContent = 'Unable to load nearby facilities right now.';
+            }
+            if (nearbyList) {
+              nearbyList.innerHTML = '<div class="list-group-item text-danger">Error loading facilities. Please try again.</div>';
+            }
+          });
+      }
+
+      function setUserLocation(lat, lng, label = null) {
+        userLocation = { lat, lng };
+        userMarkerLayer.clearLayers();
+
+        const popupLabel = label ? `Focus: ${label}` : 'You are here';
+        L.marker([lat, lng]).addTo(userMarkerLayer).bindPopup(popupLabel).openPopup();
+        L.circle([lat, lng], {
+          radius: Number(radiusRange.value) * 1000,
+          color: '#0d6efd',
+          fillColor: '#0d6efd',
+          fillOpacity: 0.08
+        }).addTo(userMarkerLayer);
+
+        map.setView([lat, lng], 13);
+        applyFilters();
+        fetchNearby(lat, lng);
+        if (locationStatus) {
+          locationStatus.textContent = label
+            ? `Showing facilities near ${label}`
+            : 'Location locked. Results updated.';
+        }
+      }
+
+      if (useLocationBtn) {
+        useLocationBtn.addEventListener('click', () => {
+          if (!navigator.geolocation) {
+            locationStatus.textContent = 'This browser does not support geolocation.';
+            return;
+          }
+
+          locationStatus.textContent = 'Detecting your location...';
+
+          navigator.geolocation.getCurrentPosition(
+            ({ coords }) => {
+              locationStatus.textContent = 'Location locked. Results updated.';
+              setUserLocation(coords.latitude, coords.longitude);
+            },
+            error => {
+              locationStatus.textContent = `Unable to detect location (${error.message}).`;
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+          );
+        });
+      }
+
+      function handleLocationSearch() {
+        if (!locationSearchInput || !locationSearchInput.value.trim()) {
+          return;
+        }
+        const query = locationSearchInput.value.trim();
+        if (locationSearchStatus) {
+          locationSearchStatus.textContent = `Searching for "${query}"...`;
+        }
+        const searchUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
+        console.log('Searching for location:', searchUrl);
+        fetch(searchUrl, {
+          headers: {
+            'Accept-Language': 'en',
+            'User-Agent': 'E-Waste Manager App'
+          }
+        })
+          .then(response => {
+            if (!response.ok) {
+              throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+          })
+          .then(results => {
+            console.log('Location search results:', results);
+            if (!results.length) {
+              if (locationSearchStatus) {
+                locationSearchStatus.textContent = 'No matching location found. Try another landmark or PIN code.';
+              }
+              return;
+            }
+            const match = results[0];
+            const lat = parseFloat(match.lat);
+            const lng = parseFloat(match.lon);
+            const label = match.display_name.split(',')[0];
+            setUserLocation(lat, lng, label);
+            if (locationSearchStatus) {
+              locationSearchStatus.textContent = `Showing facilities near ${match.display_name}`;
+            }
+          })
+          .catch(error => {
+            console.error('Error searching location:', error);
+            if (locationSearchStatus) {
+              locationSearchStatus.textContent = 'Unable to perform search right now. Please try again.';
+            }
+          });
+      }
+
+      if (locationSearchBtn) {
+        locationSearchBtn.addEventListener('click', handleLocationSearch);
+      }
+      if (locationSearchInput) {
+        locationSearchInput.addEventListener('keyup', (event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            handleLocationSearch();
+          }
+        });
+      }
+
+      materialChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          materialChips.forEach(btn => btn.classList.remove('active'));
+          chip.classList.add('active');
+          searchInput.value = chip.dataset.material;
+          applyFilters();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener('input', applyFilters);
+      } else {
+        console.warn('facility-search input not found');
+      }
+      
+      if (typeSelect) {
+        typeSelect.addEventListener('change', applyFilters);
+      } else {
+        console.warn('facility-type select not found');
+      }
+      
+      if (radiusRange) {
+        radiusRange.addEventListener('input', () => {
+          updateRadiusLabel();
+          applyFilters();
+          if (userLocation) {
+            fetchNearby(userLocation.lat, userLocation.lng);
+          }
+        });
+      } else {
+        console.warn('radius-range input not found');
+      }
+
+      addMarkers(new Set(cardNodes.keys()));
+      if (radiusValue) {
+        updateRadiusLabel();
+      }
+      applyFilters();
+      console.log('Facility locator initialized successfully');
+    })();
+  </script>
+{% endblock %}
+

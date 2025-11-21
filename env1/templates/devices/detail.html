@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+  <h2>{{ device }}</h2>
+  <p>{{ device.description|default:'No description available.' }}</p>
+  <h5>Recycling Instructions</h5>
+  <p>{{ device.recycling_instructions|default:'No instructions provided.' }}</p>
+  <a href="{% url 'device_recycling_info' %}" class="btn btn-secondary">Back</a>
+</div>
+{% endblock %}

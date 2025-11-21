@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="recycling-hero text-light py-5">
+  <div class="container">
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-7">
+        <p class="text-uppercase small fw-bold letter-spacing mb-2">Responsible Disposal</p>
+        <h1 class="display-5 fw-bold mb-3">Recycle your devices with confidence</h1>
+        <p class="lead mb-4">
+          Search any device sold in India and see how much value you can recover,
+          what hazardous components demand care, and which Jalandhar facility is the best fit.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="#recycling-filters" class="btn btn-light text-primary fw-semibold">
+            <i class="fas fa-recycle me-2"></i>Start sorting devices
+          </a>
+          <a href="{% url 'facility_locator' %}" class="btn btn-outline-light">
+            <i class="fas fa-location-dot me-2"></i>Find a drop-off point
+          </a>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="row g-3">
+          <div class="col-6">
+            <div class="stat-chip bg-success-subtle text-success">
+              <p class="h2 mb-0">{{ insights.total_models }}</p>
+              <span class="small text-uppercase">Active models</span>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="stat-chip bg-primary-subtle text-primary">
+              <p class="h2 mb-0">{{ insights.avg_points }}</p>
+              <span class="small text-uppercase">Avg. reward points</span>
+            </div>
+          </div>
+          {% if insights.top_points %}
+          <div class="col-12">
+            <div class="stat-chip bg-dark text-light">
+              <p class="small text-uppercase mb-1">Most rewarding</p>
+              <p class="mb-0">{{ insights.top_points.brand }} {{ insights.top_points.model_name }} · {{ insights.top_points.points_value }} pts</p>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container py-5" id="recycling-filters">
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <form class="row gy-3 align-items-end" method="get">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Search device</label>
+              <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Brand, model name or number">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Category</label>
+              <select name="category" class="form-select">
+                <option value="">All categories</option>
+                {% for cat in categories %}
+                  <option value="{{ cat.id }}" {% if selected_category and selected_category|stringformat:"s" == cat.id|stringformat:"s" %}selected{% endif %}>
+                    {{ cat.name }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-2 d-grid">
+              <button class="btn btn-primary"><i class="fas fa-filter me-2"></i>Filter</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      {% if category_breakdown %}
+        <div class="mb-4">
+          <p class="fw-semibold text-muted mb-2">Popular streams</p>
+          <div class="d-flex flex-wrap gap-2">
+            {% for cat in category_breakdown|slice:":5" %}
+              <span class="badge bg-light text-dark border">
+                {% if cat.category__icon %}<i class="{{ cat.category__icon }} me-1"></i>{% endif %}
+                {{ cat.category__name }} · {{ cat.total }}
+              </span>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="row g-4" id="device-grid">
+        {% for device in devices %}
+          <div class="col-md-6">
+            <article class="recycle-card card border-0 shadow-sm h-100"
+                     data-device="{{ device.brand }} {{ device.model_name }}"
+                     data-brand="{{ device.brand }}"
+                     data-model="{{ device.model_name }}"
+                     data-category="{{ device.category.name }}"
+                     data-points="{{ device.points_value }}"
+                     data-weight="{{ device.average_weight_kg }}"
+                     data-hazards="{{ device.hazardous_components|default:'No critical hazards reported.' }}"
+                     data-instructions="{{ device.recycling_instructions|default:'Follow standard e-waste drop-off guidelines.' }}"
+                     data-metals="Gold {{ device.gold_content }}g · Silver {{ device.silver_content }}g · Copper {{ device.copper_content }}g">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <div>
+                    <h5 class="mb-0">{{ device.brand }} {{ device.model_name }}</h5>
+                    <small class="text-muted">{{ device.category.name }}</small>
+                  </div>
+                  <span class="badge bg-primary">{{ device.points_value }} pts</span>
+                </div>
+                {% if device.hazardous_components %}
+                  <p class="small text-danger mb-2"><i class="fas fa-triangle-exclamation me-1"></i>{{ device.hazardous_components|truncatechars:80 }}</p>
+                {% endif %}
+                <p class="mb-3 text-muted small">{{ device.recycling_instructions|default:'Ready for certified disassembly in Punjab facilities.'|truncatechars:120 }}</p>
+                <div class="d-flex flex-wrap gap-2">
+                  <a href="{% url 'device_detail' device.id %}" class="btn btn-outline-primary btn-sm">View details</a>
+                  <a href="{% url 'facility_locator' %}" class="btn btn-outline-secondary btn-sm">Match facility</a>
+                </div>
+              </div>
+            </article>
+          </div>
+        {% empty %}
+          <div class="col-12">
+            <div class="alert alert-info">
+              No devices matched your filters. Try a broader keyword or remove category filters.
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm sticky-lg-top" style="top: 90px;">
+        <div class="card-body">
+          <p class="text-uppercase small text-muted mb-2">Smart recommendation</p>
+          <h5 id="rec-title" class="fw-bold mb-3">Select a device to see personalized guidance</h5>
+          <div id="rec-body" class="d-none">
+            <p class="mb-1"><strong>Reward potential:</strong> <span id="rec-points"></span></p>
+            <p class="mb-1"><strong>Average weight:</strong> <span id="rec-weight"></span> kg</p>
+            <p class="small text-danger mb-2" id="rec-hazards"></p>
+            <p class="small mb-3" id="rec-instructions"></p>
+            <div class="bg-light rounded p-3 mb-3">
+              <p class="fw-semibold mb-1">Suggested drop-off</p>
+              <p class="mb-0" id="rec-facility-name"></p>
+              <small class="text-muted" id="rec-facility-meta"></small>
+            </div>
+            <p class="small mb-0 text-muted" id="rec-metals"></p>
+          </div>
+          <div id="rec-placeholder" class="text-muted small">
+            Tip: click any device card to see the best recycling route and facility suggestion in Punjab.
+          </div>
+        </div>
+      </div>
+
+      {% if facility_recommendations %}
+        <div class="card border-0 shadow-sm mt-4">
+          <div class="card-body">
+            <h5 class="mb-3">Facility spotlight</h5>
+            <div class="list-group list-group-flush">
+              {% for facility in facility_recommendations %}
+                <div class="list-group-item">
+                  <p class="fw-semibold mb-0">{{ facility.name }}</p>
+                  <small class="text-muted d-block">{{ facility.type }} · {{ facility.address }}</small>
+                  {% if facility.phone %}
+                    <a href="tel:{{ facility.phone }}" class="small text-decoration-none"><i class="fas fa-phone me-1 text-primary"></i>{{ facility.phone }}</a>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if facility_recommendations %}
+  {{ facility_recommendations|json_script:"facility-recos" }}
+{% endif %}
+{{ category_facility_map|json_script:"category-facility-map" }}
+{% endblock %}
+
+{% block scripts %}
+  {{ block.super }}
+  <style>
+    .recycling-hero {
+      background: linear-gradient(120deg, #0d6efd, #20c997);
+    }
+    .stat-chip {
+      border-radius: 1rem;
+      padding: 18px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+    }
+    .letter-spacing {
+      letter-spacing: 0.2rem;
+    }
+    .recycle-card {
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border 0.25s ease;
+    }
+    .recycle-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 1.25rem 2.5rem rgba(13,110,253,0.08);
+    }
+    .recycle-card.active {
+      border: 2px solid #0d6efd;
+      box-shadow: 0 0 0 4px rgba(13,110,253,0.15);
+    }
+    .sticky-lg-top {
+      position: sticky;
+    }
+  </style>
+  <script>
+    (function () {
+      const cards = document.querySelectorAll('.recycle-card');
+      const facilityDataEl = document.getElementById('facility-recos');
+      const categoryFacilityMapEl = document.getElementById('category-facility-map');
+      const facilityData = facilityDataEl ? JSON.parse(facilityDataEl.textContent) : [];
+      const categoryFacilityMap = categoryFacilityMapEl ? JSON.parse(categoryFacilityMapEl.textContent) : {};
+
+      const recBody = document.getElementById('rec-body');
+      const recPlaceholder = document.getElementById('rec-placeholder');
+      const recTitle = document.getElementById('rec-title');
+      const recPoints = document.getElementById('rec-points');
+      const recWeight = document.getElementById('rec-weight');
+      const recHazards = document.getElementById('rec-hazards');
+      const recInstructions = document.getElementById('rec-instructions');
+      const recMetals = document.getElementById('rec-metals');
+      const recFacilityName = document.getElementById('rec-facility-name');
+      const recFacilityMeta = document.getElementById('rec-facility-meta');
+
+      function pickFacility(categoryName) {
+        if (!facilityData.length) {
+          return null;
+        }
+        const facilityType = categoryFacilityMap[categoryName] || null;
+        if (facilityType) {
+          const match = facilityData.find(fac => fac.type_key === facilityType);
+          if (match) {
+            return match;
+          }
+        }
+        return facilityData[0];
+      }
+
+      function updateRecommendation(card) {
+        if (!card) {
+          recBody.classList.add('d-none');
+          recPlaceholder.classList.remove('d-none');
+          return;
+        }
+        const deviceName = card.dataset.device;
+        recTitle.textContent = deviceName;
+        recPoints.textContent = `${card.dataset.points} pts`;
+        recWeight.textContent = Number(card.dataset.weight || 0).toFixed(2);
+        recHazards.textContent = card.dataset.hazards || 'No critical hazards reported.';
+        recInstructions.textContent = card.dataset.instructions;
+        recMetals.textContent = card.dataset.metals;
+
+        const facility = pickFacility(card.dataset.category);
+        if (facility) {
+          recFacilityName.textContent = `${facility.name} · ${facility.type}`;
+          recFacilityMeta.textContent = `${facility.address}${facility.phone ? ' • ' + facility.phone : ''}`;
+        } else {
+          recFacilityName.textContent = 'No facility suggestions available.';
+          recFacilityMeta.textContent = 'Add facilities in Punjab to unlock recommendations.';
+        }
+
+        recPlaceholder.classList.add('d-none');
+        recBody.classList.remove('d-none');
+      }
+
+      cards.forEach(card => {
+        card.addEventListener('click', () => {
+          cards.forEach(item => item.classList.remove('active'));
+          card.classList.add('active');
+          updateRecommendation(card);
+        });
+      });
+
+      if (cards.length) {
+        cards[0].classList.add('active');
+        updateRecommendation(cards[0]);
+      }
+    })();
+  </script>
+{% endblock %}

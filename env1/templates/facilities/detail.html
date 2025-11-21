@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+  <h2>{{ facility.name }}</h2>
+  <p><strong>Type:</strong> {{ facility.get_facility_type_display }}</p>
+  <p><strong>Address:</strong> {{ facility.address }}, {{ facility.city }}, {{ facility.state }}</p>
+  <p><strong>Phone:</strong> {{ facility.phone|default:'Not provided' }}</p>
+  <p><strong>Accepted materials:</strong> {{ facility.accepted_materials|default:'Not specified' }}</p>
+  <a href="{% url 'facility_locator' %}" class="btn btn-secondary">Back</a>
+</div>
+{% endblock %}
